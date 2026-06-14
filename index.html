@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Grand Line Arbitrage — TCG Dashboard</title>
+
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:       #060d14;
+  --bg2:      #0a1520;
+  --bg3:      #0d1d2e;
+  --bg4:      #112440;
+  --gold:     #c8a84b;
+  --gold-l:   #e2c96a;
+  --gold-d:   #6b5520;
+  --gold-dim: rgba(200,168,75,0.12);
+  --cyan:     #00e5c8;
+  --cyan-2:   #00b39d;
+  --cyan-dim: rgba(0,229,200,0.08);
+  --cyan-glow:rgba(0,229,200,0.18);
+  --cream:    #ddd6c0;
+  --cream-d:  #7a7060;
+  --green:    #00d68f;
+  --green-dim:rgba(0,214,143,0.1);
+  --yellow:   #f0c040;
+  --yellow-dim:rgba(240,192,64,0.1);
+  --red:      #ff4d4d;
+  --red-dim:  rgba(255,77,77,0.1);
+  --line:     rgba(0,229,200,0.1);
+  --line-gold:rgba(200,168,75,0.15);
+  --line-str: rgba(0,229,200,0.25);
+}
+
+html,body{min-height:100%;background:var(--bg);font-family:system-ui,-apple-system,sans-serif;color:var(--cream);}
+
+/* ── SCANLINE OVERLAY ── */
+body::before{
+  content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.03) 2px,rgba(0,0,0,0.03) 4px);
+}
+
+.app{max-width:1140px;margin:0 auto;padding:0 2rem 5rem;position:relative;z-index:1;}
+
+/* ── HEADER ── */
+.header{
+  text-align:center;padding:2.4rem 1rem 2rem;
+  border-bottom:1px solid var(--line-gold);
+  position:relative;
+}
+.header::after{
+  content:'';position:absolute;bottom:-1px;left:50%;transform:translateX(-50%);
+  width:120px;height:1px;background:var(--gold);
+}
+.h-eyebrow{
+  font-family:'Courier New',monospace;
+  font-size:9px;letter-spacing:5px;color:var(--cyan-2);
+  text-transform:uppercase;margin-bottom:.7rem;
+}
+.h-title{
+  font-family:'Georgia',serif;font-size:30px;font-weight:700;
+  color:var(--gold);letter-spacing:3px;margin-bottom:.4rem;
+  text-shadow:0 0 40px rgba(200,168,75,0.3);
+}
+.h-tag{
+  font-family:'Courier New',monospace;
+  font-size:10px;color:var(--cream-d);letter-spacing:3px;text-transform:uppercase;
+}
+
+/* ── CONTROL BAR ── */
+.ctrl-bar{
+  display:flex;align-items:center;justify-content:center;gap:2rem;
+  padding:.7rem 1.5rem;
+  background:var(--bg2);
+  border-bottom:1px solid var(--line);
+  font-size:11px;flex-wrap:wrap;
+}
+.ctrl-group{display:flex;align-items:center;gap:.5rem;}
+.ctrl-label{
+  font-family:'Courier New',monospace;
+  font-size:9px;letter-spacing:2px;color:var(--cyan-2);text-transform:uppercase;
+}
+.ctrl-val{
+  font-family:'Courier New',monospace;
+  font-size:11px;color:var(--cyan);font-weight:400;
+  min-width:52px;
+}
+.ctrl-bar input[type=number]{
+  width:64px;background:var(--bg3);
+  border:1px solid var(--line-str);border-radius:3px;
+  color:var(--cyan);font-size:11px;padding:3px 7px;
+  text-align:center;font-family:'Courier New',monospace;
+  outline:none;transition:border-color .2s;
+}
+.ctrl-bar input[type=number]:focus{border-color:var(--cyan-2);}
+.ctrl-sep{width:1px;height:18px;background:var(--line-gold);margin:0 .5rem;}
+.toggle-cm{display:inline-flex;align-items:center;gap:6px;cursor:pointer;}
+.toggle-cm input{accent-color:var(--cyan);width:13px;height:13px;cursor:pointer;}
+.toggle-cm-label{
+  font-family:'Courier New',monospace;
+  font-size:9px;letter-spacing:2px;color:var(--cream-d);text-transform:uppercase;
+}
+
+/* ── TABS ── */
+.tabs{
+  display:flex;
+  border-bottom:1px solid var(--line);
+  background:var(--bg2);
+}
+.tab-btn{
+  flex:1;padding:.9rem .5rem;background:none;border:none;
+  border-bottom:1px solid transparent;
+  color:var(--cream-d);
+  font-family:'Georgia',serif;font-size:10px;letter-spacing:3px;
+  text-transform:uppercase;cursor:pointer;transition:all .25s;
+  position:relative;
+}
+.tab-btn:hover{color:var(--gold);background:rgba(200,168,75,0.03);}
+.tab-btn.active{
+  color:var(--gold);
+  border-bottom-color:var(--gold);
+  background:rgba(200,168,75,0.04);
+}
+.tab-btn.active::after{
+  content:'';position:absolute;bottom:-1px;left:50%;transform:translateX(-50%);
+  width:30px;height:1px;background:var(--gold-l);
+}
+
+/* ── TAB PANELS ── */
+.tab-panel{display:none;padding:1.8rem 0;}
+.tab-panel.active{display:block;}
+
+/* ── SECTION HEADER ── */
+.sec-hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:1.3rem;}
+.sec-title{
+  font-family:'Courier New',monospace;
+  font-size:10px;color:var(--cyan);letter-spacing:4px;text-transform:uppercase;
+}
+.sec-title::before{content:'// ';color:var(--cyan-2);opacity:.6;}
+
+/* ── ADD BUTTON ── */
+.btn-add{
+  background:none;
+  border:1px solid rgba(0,229,200,0.3);
+  color:var(--cyan);
+  font-family:'Courier New',monospace;
+  font-size:9px;letter-spacing:2px;padding:5px 14px;
+  border-radius:2px;cursor:pointer;transition:all .2s;text-transform:uppercase;
+}
+.btn-add:hover{background:var(--cyan-dim);border-color:var(--cyan);}
+
+/* ── SUMMARY CARDS ── */
+.pf-summary{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;margin-bottom:1.8rem;border:1px solid var(--line-str);border-radius:4px;overflow:hidden;}
+.sum-card{
+  background:var(--bg2);padding:1.1rem 1.2rem;
+  position:relative;
+}
+.sum-card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,var(--cyan-2),transparent);
+  opacity:.4;
+}
+.sum-card+.sum-card{border-left:1px solid var(--line);}
+.sum-label{
+  font-family:'Courier New',monospace;
+  font-size:8px;color:var(--cream-d);letter-spacing:3px;
+  text-transform:uppercase;margin-bottom:8px;
+}
+.sum-val{font-size:22px;font-weight:300;color:var(--cream);letter-spacing:-0.5px;font-family:system-ui,-apple-system,sans-serif;}
+.sum-val.cy{color:var(--cyan);}
+.sum-val.gn{color:var(--green);}
+.sum-val.rd{color:var(--red);}
+
+/* ── TABLE ── */
+.table-wrap{
+  border:1px solid var(--line-str);border-radius:4px;overflow:hidden;
+  background:var(--bg2);
+}
+.data-table{width:100%;border-collapse:collapse;font-size:13.5px;}
+.data-table thead{background:var(--bg3);}
+.data-table th{
+  text-align:left;padding:9px 12px;
+  font-family:'Courier New',monospace;
+  font-size:8px;letter-spacing:3px;color:var(--cyan-2);
+  text-transform:uppercase;border-bottom:1px solid var(--line-str);
+  font-weight:400;
+}
+.data-table td{
+  padding:11px 12px;
+  border-bottom:1px solid var(--line);
+  color:var(--cream);vertical-align:middle;
+}
+.data-table tbody tr:last-child td{border-bottom:none;}
+.data-table tbody tr:hover td{background:rgba(0,229,200,0.03);}
+
+/* ── TIER LABEL ROW ── */
+.tier-row td{padding:4px 12px 2px;background:var(--bg3);}
+.tier-lbl{
+  font-family:'Courier New',monospace;
+  font-size:8px;color:var(--gold);letter-spacing:4px;
+  text-transform:uppercase;display:block;opacity:.8;
+}
+
+/* ── BADGES ── */
+.badge{
+  display:inline-block;padding:2px 7px;border-radius:2px;
+  font-family:'Courier New',monospace;
+  font-size:8px;font-weight:400;letter-spacing:1px;text-transform:uppercase;
+}
+.b-gn{background:var(--green-dim);color:var(--green);border:1px solid rgba(0,214,143,0.25);}
+.b-yw{background:var(--yellow-dim);color:var(--yellow);border:1px solid rgba(240,192,64,0.25);}
+.b-rd{background:var(--red-dim);color:var(--red);border:1px solid rgba(255,77,77,0.25);}
+.b-gy{background:rgba(122,112,96,.1);color:var(--cream-d);border:1px solid rgba(122,112,96,.2);}
+.b-cy{background:var(--cyan-dim);color:var(--cyan);border:1px solid rgba(0,229,200,.2);}
+.cm-badge{
+  font-family:'Courier New',monospace;
+  font-size:8px;background:var(--yellow-dim);color:var(--yellow);
+  border:1px solid rgba(240,192,64,.25);border-radius:2px;
+  padding:1px 5px;margin-left:4px;letter-spacing:1px;
+}
+
+/* ── ACTION BUTTONS ── */
+.edit-btn,.del-btn{
+  background:none;border:none;cursor:pointer;
+  font-size:13px;padding:3px 5px;border-radius:2px;
+  transition:all .15s;
+}
+.edit-btn{color:var(--cream-d);}
+.edit-btn:hover{color:var(--cyan);background:var(--cyan-dim);}
+.del-btn{color:var(--cream-d);}
+.del-btn:hover{color:var(--red);background:var(--red-dim);}
+
+/* ── FLAGS ── */
+.warn-flag{
+  font-family:'Courier New',monospace;
+  font-size:10px;color:var(--yellow);
+  background:var(--yellow-dim);
+  border:1px solid rgba(240,192,64,.2);
+  border-left:2px solid var(--yellow);
+  border-radius:2px;padding:7px 12px;margin-bottom:1rem;
+  letter-spacing:.5px;
+}
+.con-flag{
+  font-family:'Courier New',monospace;
+  font-size:10px;color:var(--red);
+  background:var(--red-dim);
+  border:1px solid rgba(255,77,77,.2);
+  border-left:2px solid var(--red);
+  border-radius:2px;padding:7px 12px;margin-bottom:1rem;
+  letter-spacing:.5px;
+}
+
+/* ── DUMP TARGETS SECTION ── */
+.sale-section{margin-top:2rem;padding-top:1.6rem;border-top:1px solid var(--line-gold);}
+.sale-note{
+  font-family:'Courier New',monospace;
+  font-size:9px;color:var(--cream-d);margin-bottom:.9rem;letter-spacing:1px;
+}
+
+/* ── SCOUT PANEL ── */
+.scout-card{
+  background:var(--bg2);
+  border:1px solid var(--line-str);
+  border-radius:4px;padding:1.8rem;margin-bottom:1.5rem;
+  position:relative;
+}
+.scout-card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,var(--cyan),transparent);
+  opacity:.3;
+}
+.scout-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1.2rem;}
+.fg{display:flex;flex-direction:column;gap:5px;}
+.fg.full{grid-column:1/-1;}
+.fl{
+  font-family:'Courier New',monospace;
+  font-size:8px;color:var(--cyan-2);letter-spacing:3px;text-transform:uppercase;
+}
+.fi{
+  background:var(--bg3);
+  border:1px solid var(--line);border-radius:3px;
+  color:var(--cream);font-size:13px;padding:8px 10px;
+  font-family:system-ui,-apple-system,sans-serif;outline:none;transition:border-color .2s;
+}
+.fi:focus{border-color:var(--cyan-2);}
+select.fi{appearance:none;-webkit-appearance:none;cursor:pointer;}
+
+.btn-scout{
+  width:100%;padding:10px;
+  background:var(--cyan-dim);
+  border:1px solid rgba(0,229,200,.35);
+  border-radius:3px;color:var(--cyan);
+  font-family:'Georgia',serif;font-size:11px;letter-spacing:3px;
+  cursor:pointer;transition:all .2s;text-transform:uppercase;
+}
+.btn-scout:hover{background:var(--cyan-glow);border-color:var(--cyan);}
+
+/* ── RESULT PANEL ── */
+.res-panel{
+  margin-top:1.2rem;padding:1.3rem;
+  background:var(--bg3);border-radius:3px;
+  border-left:2px solid var(--cyan);display:none;
+}
+.res-panel.show{display:block;}
+.res-panel.green{border-left-color:var(--green);}
+.res-panel.yellow{border-left-color:var(--yellow);}
+.res-panel.red{border-left-color:var(--red);}
+.res-verdict{
+  font-family:'Georgia',serif;font-size:15px;font-weight:600;margin-bottom:1rem;
+}
+.res-verdict.green{color:var(--green);}
+.res-verdict.yellow{color:var(--yellow);}
+.res-verdict.red{color:var(--red);}
+.res-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;margin-bottom:1rem;border:1px solid var(--line);border-radius:3px;overflow:hidden;}
+.res-metric{background:var(--bg2);padding:.8rem 1rem;}
+.res-metric+.res-metric{border-left:1px solid var(--line);}
+.res-ml{
+  font-family:'Courier New',monospace;
+  font-size:8px;color:var(--cream-d);letter-spacing:2px;text-transform:uppercase;margin-bottom:5px;
+}
+.res-mv{font-size:18px;font-weight:300;color:var(--cyan);font-family:system-ui,-apple-system,sans-serif;}
+.res-save{
+  background:none;border:1px solid rgba(0,229,200,.3);color:var(--cyan);
+  font-family:'Courier New',monospace;font-size:8px;letter-spacing:2px;
+  padding:5px 13px;border-radius:2px;cursor:pointer;text-transform:uppercase;
+  transition:all .2s;margin-right:.6rem;
+}
+.res-save:hover{background:var(--cyan-dim);}
+.res-save.gold{border-color:rgba(200,168,75,.3);color:var(--gold);}
+.res-save.gold:hover{background:var(--gold-dim);}
+
+/* ── MODAL ── */
+.modal-overlay{
+  display:none;position:fixed;inset:0;
+  background:rgba(0,0,0,.85);z-index:100;
+  align-items:center;justify-content:center;
+  backdrop-filter:blur(2px);
+}
+.modal-overlay.show{display:flex;}
+.modal{
+  background:var(--bg2);
+  border:1px solid var(--line-str);
+  border-radius:4px;padding:1.9rem;width:480px;max-width:95vw;
+  position:relative;
+}
+.modal::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,var(--cyan),transparent);
+  opacity:.4;
+}
+.modal-title{
+  font-family:'Georgia',serif;font-size:12px;color:var(--gold);
+  letter-spacing:3px;text-transform:uppercase;
+  margin-bottom:1.4rem;padding-bottom:.8rem;
+  border-bottom:1px solid var(--line-gold);
+}
+.modal-grid{display:grid;grid-template-columns:1fr 1fr;gap:.9rem;margin-bottom:1.3rem;}
+.modal-close{
+  position:absolute;top:1rem;right:1rem;background:none;border:none;
+  color:var(--cream-d);cursor:pointer;font-size:16px;
+  font-family:'Courier New',monospace;padding:3px 7px;
+  border-radius:2px;transition:all .15s;
+}
+.modal-close:hover{color:var(--cyan);background:var(--cyan-dim);}
+.modal-actions{display:flex;gap:.8rem;justify-content:flex-end;}
+.btn-cancel{
+  background:none;border:1px solid var(--line);color:var(--cream-d);
+  font-family:'Courier New',monospace;font-size:9px;letter-spacing:1px;
+  padding:7px 16px;border-radius:2px;cursor:pointer;text-transform:uppercase;
+  transition:all .15s;
+}
+.btn-cancel:hover{border-color:var(--cream-d);color:var(--cream);}
+.btn-save{
+  background:var(--gold-dim);border:1px solid rgba(200,168,75,.4);color:var(--gold);
+  font-family:'Georgia',serif;font-size:9px;letter-spacing:2px;
+  padding:7px 18px;border-radius:2px;cursor:pointer;text-transform:uppercase;
+  transition:all .2s;
+}
+.btn-save:hover{background:rgba(200,168,75,.2);border-color:var(--gold);}
+
+/* ── MISC ── */
+.empty-state{
+  text-align:center;padding:3.5rem 1rem;
+  font-family:'Courier New',monospace;
+  color:var(--cream-d);font-size:11px;letter-spacing:2px;
+}
+.r-warn{
+  font-family:'Courier New',monospace;
+  font-size:9px;color:var(--yellow);
+  background:var(--yellow-dim);border:1px solid rgba(240,192,64,.2);
+  border-left:2px solid var(--yellow);
+  border-radius:2px;padding:6px 10px;margin-bottom:.9rem;display:none;
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="h-eyebrow">Egghead Lab Systems &nbsp;·&nbsp; Grand Line Intel &nbsp;·&nbsp; v3.0</div>
+    <div class="h-title">⚓ GRAND LINE ARBITRAGE</div>
+    <div class="h-tag">TCG Import Intelligence &nbsp;·&nbsp; BR Market Scanner</div>
+  </div>
+
+  <!-- CONTROL BAR -->
+  <div class="ctrl-bar">
+    <div class="ctrl-group">
+      <span class="ctrl-label">USD / BRL</span>
+      <input type="number" id="fxRate" value="5.75" step="0.01" oninput="refreshAll()">
+      <span class="ctrl-val" id="fxDisp">5.75</span>
+    </div>
+    <div class="ctrl-sep"></div>
+    <div class="ctrl-group">
+      <span class="ctrl-label">Friction cost</span>
+      <input type="number" id="impPct" value="20" step="1" oninput="refreshAll()">
+      <span class="ctrl-label">%</span>
+    </div>
+    <div class="ctrl-sep"></div>
+    <label class="toggle-cm">
+      <input type="checkbox" id="cmToggle" onchange="refreshAll()">
+      <span class="toggle-cm-label">Conservative marks</span>
+    </label>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('portfolio')">💰 &nbsp;Portfolio</button>
+    <button class="tab-btn" onclick="switchTab('watchlist')">📋 &nbsp;Watchlist</button>
+    <button class="tab-btn" onclick="switchTab('scout')">⚔ &nbsp;Scout</button>
+  </div>
+
+  <!-- PORTFOLIO TAB -->
+  <div id="tab-portfolio" class="tab-panel active">
+    <div class="pf-summary" id="pfSum"></div>
+    <div id="pf-flags"></div>
+    <div class="sec-hdr">
+      <div class="sec-title">Holdings</div>
+      <button class="btn-add" onclick="openModal('portfolio')">+ Add Card</button>
+    </div>
+    <div class="table-wrap"><div id="pf-content"></div></div>
+
+    <div class="sale-section">
+      <div class="sec-hdr">
+        <div class="sec-title" style="color:var(--cream-d);">Dump Targets</div>
+      </div>
+      <div class="sale-note">// excluded from portfolio return calculations</div>
+      <div class="table-wrap"><div id="sale-content"></div></div>
+    </div>
+  </div>
+
+  <!-- WATCHLIST TAB -->
+  <div id="tab-watchlist" class="tab-panel">
+    <div class="sec-hdr">
+      <div class="sec-title">Watchlist</div>
+      <button class="btn-add" onclick="openModal('watchlist')">+ Add Card</button>
+    </div>
+    <div class="table-wrap"><div id="wl-content"></div></div>
+  </div>
+
+  <!-- SCOUT TAB -->
+  <div id="tab-scout" class="tab-panel">
+    <div class="scout-card">
+      <div class="sec-title" style="margin-bottom:1.2rem;">Deal Evaluator</div>
+      <div class="scout-grid">
+        <div class="fg full">
+          <div class="fl">Card Name</div>
+          <input class="fi" id="s-name" placeholder="e.g. Luffy OP01-120 Alt Art" type="text">
+        </div>
+        <div class="fg">
+          <div class="fl">BR Price (R$)</div>
+          <input class="fi" id="s-br" placeholder="e.g. 180" type="number">
+        </div>
+        <div class="fg">
+          <div class="fl">TCGPlayer Floor (USD)</div>
+          <input class="fi" id="s-tcg" placeholder="e.g. 55" type="number">
+        </div>
+      </div>
+      <button class="btn-scout" onclick="runScout()">⚓ &nbsp; Evaluate Deal</button>
+      <div class="res-panel" id="resPanel">
+        <div class="res-verdict" id="resVerdict"></div>
+        <div class="res-grid">
+          <div class="res-metric"><div class="res-ml">Discount vs TCG</div><div class="res-mv" id="r-disc"></div></div>
+          <div class="res-metric"><div class="res-ml">Landed Cost</div><div class="res-mv" id="r-land"></div></div>
+          <div class="res-metric"><div class="res-ml">True Margin</div><div class="res-mv" id="r-marg"></div></div>
+        </div>
+        <div class="r-warn" id="r-warn"></div>
+        <button class="res-save" onclick="scoutToWl()">+ Watchlist</button>
+        <button class="res-save gold" onclick="scoutToPf()">+ Portfolio</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modalOv">
+  <div class="modal">
+    <div class="modal-title" id="modalTitle">Add Card</div>
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <div class="modal-grid" id="modalFields"></div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-save" onclick="confirmModal()">Save Card</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const SEED_PF = [
+  {id:1,name:"Luffy Gift Collection",costBRL:329.90,tcgUSD:200,tcgUSD_cons:200,conservative:false,qty:1,tier:"Grail",character:"Luffy",set:"GC 2023 (P-001-GC)"},
+  {id:2,name:"Nami Gift Collection",costBRL:299.90,tcgUSD:115,tcgUSD_cons:115,conservative:false,qty:2,tier:"Grail",character:"Nami",set:"GC 2023 (OP01-016-GC)"},
+  {id:3,name:"Zoro OP01-001 Alternate Art",costBRL:560.00,tcgUSD:140,tcgUSD_cons:140,conservative:false,qty:1,tier:"Grail",character:"Zoro",set:"OP-01 Promo (PC-01)"},
+  {id:4,name:"Luffy 2nd Anniversary Stamp",costBRL:32.00,tcgUSD:109,tcgUSD_cons:60,conservative:true,qty:4,tier:"Grail",character:"Luffy",set:"Anniversary Promo (P-043-AP)"},
+  {id:5,name:"Ace Gift Collection",costBRL:59.00,tcgUSD:42,tcgUSD_cons:42,conservative:false,qty:2,tier:"Hold",character:"Ace",set:"GC 2023 (P-028-GC)"},
+  {id:6,name:"Law Gift Collection",costBRL:57.00,tcgUSD:32,tcgUSD_cons:32,conservative:false,qty:3,tier:"Hold",character:"Law",set:"GC 2023 (ST03-008-GC)"},
+  {id:7,name:"Robin Gift Collection",costBRL:229.90,tcgUSD:85,tcgUSD_cons:85,conservative:false,qty:1,tier:"Hold",character:"Robin",set:"GC 2023 (ST01-008-GC)"},
+  {id:8,name:"Hancock Gift Collection",costBRL:240.00,tcgUSD:75,tcgUSD_cons:75,conservative:false,qty:1,tier:"Hold",character:"Hancock",set:"GC 2023 (OP02-059-GC)"},
+  {id:9,name:"Luffy ST01-012 Alternate Art",costBRL:252.00,tcgUSD:74,tcgUSD_cons:74,conservative:false,qty:1,tier:"Hold",character:"Luffy",set:"ST-01 (ST01-012-AA)"},
+  {id:10,name:"Chopper Film Red CC",costBRL:77.90,tcgUSD:65,tcgUSD_cons:65,conservative:false,qty:1,tier:"Hold",character:"Chopper",set:"Film Red PCC (ST01-006-CC)"},
+  {id:11,name:"Luffy Film Red CC",costBRL:96.90,tcgUSD:72,tcgUSD_cons:72,conservative:false,qty:1,tier:"Hold",character:"Luffy",set:"Film Red PCC (P-022-CC)"},
+  {id:12,name:"Zoro Film Red CC",costBRL:99.90,tcgUSD:56,tcgUSD_cons:56,conservative:false,qty:1,tier:"Hold",character:"Zoro",set:"Film Red PCC (ST01-013-CC)"},
+  {id:13,name:"Shanks Film Red CC",costBRL:78.80,tcgUSD:35,tcgUSD_cons:35,conservative:false,qty:1,tier:"Hold",character:"Shanks",set:"Film Red PCC (P-016-CC)"},
+  {id:14,name:"Uta Gift Collection",costBRL:59.90,tcgUSD:25,tcgUSD_cons:25,conservative:false,qty:1,tier:"Collection",character:"Uta",set:"GC 2023 (OP01-005-GC)"},
+  {id:15,name:"Franky Gift Collection",costBRL:54.90,tcgUSD:20,tcgUSD_cons:20,conservative:false,qty:1,tier:"Collection",character:"Franky",set:"GC 2023 (OP01-021-GC)"},
+  {id:16,name:"Sanji Film Red CC",costBRL:87.90,tcgUSD:18,tcgUSD_cons:18,conservative:false,qty:1,tier:"Collection",character:"Sanji",set:"Film Red PCC (ST01-004-CC)"},
+];
+const SEED_SALE = [
+  {id:17,name:"Zoro OP14-015 Alternate Art",costBRL:49.50,tcgUSD:9,qty:1,character:"Zoro",set:"OP-14 (OP14-015-AA)"},
+  {id:18,name:"Luffy PRB-01 Reprint",costBRL:40.00,tcgUSD:6,qty:1,character:"Luffy",set:"PRB-01 (OP05-119)"},
+];
+
+let pf   = JSON.parse(localStorage.getItem('gla_pf')   || 'null') || SEED_PF.map(c=>({...c}));
+let wl   = JSON.parse(localStorage.getItem('gla_wl')   || '[]');
+let sale = JSON.parse(localStorage.getItem('gla_sale') || 'null') || SEED_SALE.map(c=>({...c}));
+let modalMode=null, pendingScout=null, editingId=null, editingList=null;
+
+function save(){
+  localStorage.setItem('gla_pf',   JSON.stringify(pf));
+  localStorage.setItem('gla_wl',   JSON.stringify(wl));
+  localStorage.setItem('gla_sale', JSON.stringify(sale));
+}
+
+function getFX()  { return parseFloat(document.getElementById('fxRate').value)||5.75; }
+function getImp() { return parseFloat(document.getElementById('impPct').value)/100||0.20; }
+function useCons(){ return document.getElementById('cmToggle').checked; }
+function effectiveTCG(c){ return (useCons()&&c.conservative)?c.tcgUSD_cons:c.tcgUSD; }
+
+function tcgURL(name){
+  return 'https://www.tcgplayer.com/search/one-piece-card-game/product?productLineName=one-piece-card-game&q='+encodeURIComponent(name);
+}
+
+function calcDeal(brPrice,tcgUSD){
+  const fx=getFX(),imp=getImp();
+  const tcgBRL=tcgUSD*fx;
+  const disc=((tcgBRL-brPrice)/tcgBRL)*100;
+  const landed=brPrice*(1+imp);
+  const margin=((tcgBRL-landed)/tcgBRL)*100;
+  return{tcgBRL,disc,landed,margin};
+}
+function verdict(d){ return d>=44?'green':d>=30?'yellow':'red'; }
+function verdictText(c){
+  return c==='green'?'✓ BUY — Strong Arbitrage':c==='yellow'?'◈ MARGINAL — Evaluate Risk':'✕ SKIP — Below Threshold';
+}
+
+function mono(v){ return `<span style="font-family:'Courier New',monospace">${v}</span>`; }
+
+function renderPortfolio(){
+  const fx=getFX(), imp=getImp();
+  const clean=pf.filter(c=>c.tier!=='For Sale');
+  let totCost=0,totVal=0,charMap={};
+  clean.forEach(c=>{
+    const tcg=effectiveTCG(c);
+    totCost+=c.costBRL*(1+imp)*c.qty;
+    totVal+=tcg*fx*c.qty;
+    if(c.character) charMap[c.character]=(charMap[c.character]||0)+(tcg*fx*c.qty);
+  });
+  const pnl=totVal-totCost, pnlPct=(pnl/totCost)*100, pnlC=pnl>=0?'gn':'rd';
+
+  document.getElementById('pfSum').innerHTML=`
+    <div class="sum-card"><div class="sum-label">Cost Basis (w/ friction)</div><div class="sum-val">R$ ${totCost.toFixed(0)}</div></div>
+    <div class="sum-card"><div class="sum-label">Portfolio Value</div><div class="sum-val cy">R$ ${totVal.toFixed(0)}</div></div>
+    <div class="sum-card"><div class="sum-label">Unrealized P&amp;L</div><div class="sum-val ${pnlC}">${pnl>=0?'+':''}R$ ${pnl.toFixed(0)}</div></div>
+    <div class="sum-card"><div class="sum-label">Return</div><div class="sum-val ${pnlC}">${pnlPct>=0?'+':''}${pnlPct.toFixed(1)}%</div></div>
+  `;
+
+  let flags='';
+  if(useCons()) flags+=`<div class="warn-flag">◈ Conservative marks active — Luffy 2nd Anniversary valued at $60 (floor $109)</div>`;
+  const top=Object.entries(charMap).sort((a,b)=>b[1]-a[1])[0];
+  if(top&&(top[1]/totVal)>0.5) flags+=`<div class="con-flag">⚠ Concentration: ${top[0]} = ${((top[1]/totVal)*100).toFixed(0)}% of portfolio value</div>`;
+  document.getElementById('pf-flags').innerHTML=flags;
+
+  const tierOrder=['Grail','Hold','Collection'];
+  const grouped={};
+  pf.filter(c=>c.tier!=='For Sale').forEach(c=>{ if(!grouped[c.tier]) grouped[c.tier]=[]; grouped[c.tier].push(c); });
+
+  let html=`<table class="data-table"><thead><tr>
+    <th>Card</th><th>Qty</th><th>Cost (R$)</th><th>TCG Floor</th><th>Value (R$)</th><th>P&amp;L</th><th></th>
+  </tr></thead><tbody>`;
+
+  tierOrder.forEach(tier=>{
+    if(!grouped[tier]||!grouped[tier].length) return;
+    html+=`<tr class="tier-row"><td colspan="7"><span class="tier-lbl">${tier}</span></td></tr>`;
+    grouped[tier].forEach(c=>{
+      const tcg=effectiveTCG(c);
+      const rawCost=c.costBRL*c.qty;
+      const cost=rawCost*(1+imp);
+      const val=tcg*fx*c.qty;
+      const pnl=val-cost, pnlP=(pnl/cost)*100;
+      const pc=pnl>=0?'var(--green)':'var(--red)';
+      html+=`<tr>
+        <td style="max-width:220px;">
+          <span style="font-weight:500;font-size:14px">${c.name}</span>${c.conservative&&useCons()?'<span class="cm-badge">cons</span>':''}
+          <br><span style="font-family:'Courier New',monospace;font-size:10px;color:var(--gold-d)">${c.set||''}</span>
+          <br><a href="${tcgURL(c.name)}" target="_blank" style="font-family:'Courier New',monospace;font-size:9px;color:var(--gold);text-decoration:none;letter-spacing:1px;opacity:.8;" title="Search on TCGPlayer">⬡ TCGPlayer</a>
+        </td>
+        <td style="font-family:'Courier New',monospace;font-size:15px">${c.qty}</td>
+        <td>
+          <span style="font-family:'Courier New',monospace;font-size:15px">R$ ${cost.toFixed(0)}</span>
+          <br><span style="font-family:'Courier New',monospace;font-size:10px;color:var(--cream-d)">R$ ${c.costBRL}/ea +${(imp*100).toFixed(0)}%</span>
+        </td>
+        <td>
+          <span style="font-family:'Courier New',monospace;font-size:15px;color:var(--cyan)">R$ ${(tcg*fx).toFixed(0)}</span>
+          <br><span style="font-family:'Courier New',monospace;font-size:10px;color:var(--cream-d)">$${tcg}</span>
+        </td>
+        <td><span style="font-family:'Courier New',monospace;font-size:15px;color:var(--cyan)">R$ ${val.toFixed(0)}</span></td>
+        <td>
+          <span style="font-family:'Courier New',monospace;font-size:15px;color:${pc}">${pnl>=0?'+':''}R$ ${pnl.toFixed(0)}</span>
+          <br><span style="font-family:'Courier New',monospace;font-size:12px;color:${pc}">${pnlP>=0?'+':''}${pnlP.toFixed(1)}%</span>
+        </td>
+        <td style="white-space:nowrap">
+          <button class="edit-btn" onclick="editPf(${c.id})">✎</button>
+          <button class="del-btn" onclick="delPf(${c.id})">✕</button>
+        </td>
+      </tr>`;
+    });
+  });
+  html+=`</tbody></table>`;
+  document.getElementById('pf-content').innerHTML=html;
+
+  let shtml=`<table class="data-table"><thead><tr>
+    <th>Card</th><th>Qty</th><th>Cost (R$)</th><th>TCG Floor</th><th>Est Value (R$)</th><th></th>
+  </tr></thead><tbody>`;
+  if(!sale.length){ shtml=`<div class="empty-state">// no dump targets</div>`; }
+  else {
+    sale.forEach(c=>{
+      const val=c.tcgUSD*fx*c.qty;
+      shtml+=`<tr>
+        <td>
+          <span style="font-weight:500">${c.name}</span>
+          <br><span style="font-family:'Courier New',monospace;font-size:10px;color:var(--gold-d)">${c.set||''}</span>
+          <br><a href="${tcgURL(c.name)}" target="_blank" style="font-family:'Courier New',monospace;font-size:9px;color:var(--gold);text-decoration:none;letter-spacing:1px;opacity:.8;">⬡ TCGPlayer</a>
+        </td>
+        <td style="font-family:'Courier New',monospace">${c.qty}</td>
+        <td><span style="font-family:'Courier New',monospace">R$ ${(c.costBRL*c.qty).toFixed(0)}</span></td>
+        <td>
+          <span style="font-family:'Courier New',monospace;color:var(--cyan)">R$ ${(c.tcgUSD*fx).toFixed(0)}</span>
+          <br><span style="font-family:'Courier New',monospace;font-size:10px;color:var(--cream-d)">$${c.tcgUSD}</span>
+        </td>
+        <td><span style="font-family:'Courier New',monospace;color:var(--cyan)">R$ ${val.toFixed(0)}</span></td>
+        <td style="white-space:nowrap">
+          <button class="edit-btn" onclick="editSale(${c.id})">✎</button>
+          <button class="del-btn" onclick="delSale(${c.id})">✕</button>
+        </td>
+      </tr>`;
+    });
+    shtml+=`</tbody></table>`;
+  }
+  document.getElementById('sale-content').innerHTML=shtml;
+}
+
+function renderWatchlist(){
+  const el=document.getElementById('wl-content');
+  if(!wl.length){
+    el.innerHTML='<div class="empty-state">// watchlist empty — use Scout to evaluate a deal</div>';
+    return;
+  }
+  const fx=getFX();
+  let html=`<table class="data-table"><thead><tr>
+    <th>Card</th><th>BR Price</th><th>TCG Floor</th><th>Discount</th><th>Target Entry</th><th>Tier</th><th>Signal</th><th></th>
+  </tr></thead><tbody>`;
+  wl.forEach(c=>{
+    const{disc}=calcDeal(c.brPrice,c.tcgUSD);
+    const col=verdict(disc);
+    const tm={Grail:'b-yw',Priority:'b-gn',Watch:'b-gy'};
+    html+=`<tr>
+      <td style="max-width:200px;">
+        <span style="font-weight:500">${c.name}</span>
+        ${c.notes?`<br><span style="font-family:'Courier New',monospace;font-size:10px;color:var(--cream-d)">${c.notes}</span>`:''}
+        <br><a href="${tcgURL(c.name)}" target="_blank" style="font-family:'Courier New',monospace;font-size:9px;color:var(--gold);text-decoration:none;letter-spacing:1px;opacity:.8;">⬡ TCGPlayer</a>
+      </td>
+      <td><span style="font-family:'Courier New',monospace">R$ ${c.brPrice}</span></td>
+      <td>
+        <span style="font-family:'Courier New',monospace;color:var(--cyan)">R$ ${(c.tcgUSD*fx).toFixed(0)}</span>
+        <br><span style="font-family:'Courier New',monospace;font-size:10px;color:var(--cream-d)">$${c.tcgUSD}</span>
+      </td>
+      <td><span style="font-family:'Courier New',monospace;color:var(--cyan)">${disc.toFixed(1)}%</span></td>
+      <td><span style="font-family:'Courier New',monospace">R$ ${c.targetEntry}</span></td>
+      <td><span class="badge ${tm[c.tier]||'b-gy'}">${c.tier}</span></td>
+      <td><span class="badge b-${col}">${col==='green'?'Buy':col==='yellow'?'Watch':'Skip'}</span></td>
+      <td style="white-space:nowrap">
+        <button class="edit-btn" onclick="editWl(${c.id})">✎</button>
+        <button class="del-btn" onclick="delWl(${c.id})">✕</button>
+      </td>
+    </tr>`;
+  });
+  html+=`</tbody></table>`;
+  el.innerHTML=html;
+}
+
+function delPf(id)  { pf=pf.filter(c=>c.id!==id);   save(); renderPortfolio(); }
+function delSale(id){ sale=sale.filter(c=>c.id!==id); save(); renderPortfolio(); }
+function delWl(id)  { wl=wl.filter(c=>c.id!==id);   save(); renderWatchlist(); }
+
+function editPf(id)  { const c=pf.find(x=>x.id===id);   if(!c) return; editingId=id; editingList='pf';   openModal('portfolio',c); }
+function editSale(id){ const c=sale.find(x=>x.id===id); if(!c) return; editingId=id; editingList='sale'; openModal('portfolio',c); }
+function editWl(id)  { const c=wl.find(x=>x.id===id);   if(!c) return; editingId=id; editingList='wl';   openModal('watchlist',c); }
+
+function runScout(){
+  const name=document.getElementById('s-name').value.trim();
+  const br=parseFloat(document.getElementById('s-br').value);
+  const tcg=parseFloat(document.getElementById('s-tcg').value);
+  if(!br||!tcg) return;
+  const{disc,landed,margin}=calcDeal(br,tcg);
+  const col=verdict(disc);
+  const panel=document.getElementById('resPanel');
+  panel.className='res-panel show '+col;
+  document.getElementById('resVerdict').className='res-verdict '+col;
+  document.getElementById('resVerdict').textContent=verdictText(col);
+  document.getElementById('r-disc').textContent=disc.toFixed(1)+'%';
+  document.getElementById('r-land').textContent='R$ '+landed.toFixed(0);
+  document.getElementById('r-marg').textContent=margin.toFixed(1)+'%';
+  const warn=document.getElementById('r-warn');
+  if(disc>=95){ warn.style.display='block'; warn.textContent='⚠ Discount >95% — verify listing authenticity'; }
+  else if(margin<0){ warn.style.display='block'; warn.textContent='⚠ Landed cost exceeds TCG floor after friction cost'; }
+  else{ warn.style.display='none'; }
+  pendingScout={name:name||'Unknown Card',brPrice:br,tcgUSD:tcg};
+}
+
+function scoutToWl(){
+  if(!pendingScout) return;
+  const d=pendingScout;
+  wl.push({id:Date.now(),name:d.name,brPrice:d.brPrice,tcgUSD:d.tcgUSD,targetEntry:d.brPrice,tier:'Watch',notes:''});
+  save(); renderWatchlist(); alert('Saved to Watchlist!');
+}
+function scoutToPf(){
+  if(!pendingScout) return;
+  const d=pendingScout;
+  pf.push({id:Date.now(),name:d.name,costBRL:d.brPrice,tcgUSD:d.tcgUSD,tcgUSD_cons:d.tcgUSD,conservative:false,qty:1,tier:'Hold',character:'',set:''});
+  save(); renderPortfolio(); alert('Added to Portfolio!');
+}
+
+function openModal(mode,prefill){
+  modalMode=mode;
+  if(!prefill){ editingId=null; editingList=null; }
+  const isEdit=!!prefill;
+  document.getElementById('modalTitle').textContent=
+    isEdit?(mode==='watchlist'?'✎ Edit Watchlist Card':'✎ Edit Card')
+          :(mode==='watchlist'?'+ Add to Watchlist':'+ Add to Portfolio');
+  const f=document.getElementById('modalFields');
+  if(mode==='watchlist'){
+    f.innerHTML=`
+      <div class="fg full"><div class="fl">Card Name</div><input class="fi" id="m-name" placeholder="Name + set code" value="${prefill?prefill.name:''}"></div>
+      <div class="fg"><div class="fl">BR Price (R$)</div><input class="fi" id="m-br" type="number" placeholder="e.g. 180" value="${prefill?prefill.brPrice:''}"></div>
+      <div class="fg"><div class="fl">TCGPlayer Floor (USD)</div><input class="fi" id="m-tcg" type="number" placeholder="e.g. 55" value="${prefill?prefill.tcgUSD:''}"></div>
+      <div class="fg"><div class="fl">Target Entry (R$)</div><input class="fi" id="m-target" type="number" placeholder="Max you'd pay" value="${prefill?prefill.targetEntry:''}"></div>
+      <div class="fg"><div class="fl">Tier</div><select class="fi" id="m-tier">
+        ${['Watch','Priority','Grail'].map(t=>`<option${prefill&&prefill.tier===t?' selected':''}>${t}</option>`).join('')}
+      </select></div>
+      <div class="fg full"><div class="fl">Notes</div><input class="fi" id="m-notes" placeholder="e.g. thin market, check seller" value="${prefill?prefill.notes:''}"></div>
+    `;
+  } else {
+    f.innerHTML=`
+      <div class="fg full"><div class="fl">Card Name</div><input class="fi" id="m-name" placeholder="Name + set code" value="${prefill?prefill.name:''}"></div>
+      <div class="fg"><div class="fl">Cost Basis (R$)</div><input class="fi" id="m-br" type="number" placeholder="What you paid" value="${prefill?prefill.costBRL:''}"></div>
+      <div class="fg"><div class="fl">TCGPlayer Floor (USD)</div><input class="fi" id="m-tcg" type="number" placeholder="Current floor" value="${prefill?prefill.tcgUSD:''}"></div>
+      <div class="fg"><div class="fl">Conservative Floor (USD)</div><input class="fi" id="m-cons" type="number" placeholder="Optional — thin market" value="${prefill&&prefill.conservative?prefill.tcgUSD_cons:''}"></div>
+      <div class="fg"><div class="fl">Qty</div><input class="fi" id="m-qty" type="number" value="${prefill?prefill.qty:1}"></div>
+      <div class="fg"><div class="fl">Tier</div><select class="fi" id="m-tier">
+        ${['Hold','Grail','Collection','For Sale'].map(t=>`<option${prefill&&prefill.tier===t?' selected':''}>${t}</option>`).join('')}
+      </select></div>
+      <div class="fg"><div class="fl">Character</div><input class="fi" id="m-char" placeholder="e.g. Luffy" value="${prefill?prefill.character:''}"></div>
+      <div class="fg"><div class="fl">Set / Series</div><input class="fi" id="m-set" placeholder="e.g. GC 2023" value="${prefill?prefill.set:''}"></div>
+    `;
+  }
+  document.getElementById('modalOv').classList.add('show');
+}
+
+function closeModal(){ document.getElementById('modalOv').classList.remove('show'); }
+
+function confirmModal(){
+  const name=document.getElementById('m-name')?.value.trim();
+  const br=parseFloat(document.getElementById('m-br')?.value);
+  const tcg=parseFloat(document.getElementById('m-tcg')?.value);
+  if(!name||!br||!tcg){ alert('Name, BR Price and TCG Floor are required.'); return; }
+  const tier=document.getElementById('m-tier')?.value;
+  if(modalMode==='watchlist'){
+    const target=parseFloat(document.getElementById('m-target')?.value)||br;
+    const notes=document.getElementById('m-notes')?.value||'';
+    if(editingId&&editingList==='wl'){
+      wl=wl.map(c=>c.id===editingId?{...c,name,brPrice:br,tcgUSD:tcg,targetEntry:target,tier,notes}:c);
+    } else {
+      wl.push({id:Date.now(),name,brPrice:br,tcgUSD:tcg,targetEntry:target,tier,notes});
+    }
+    save(); renderWatchlist();
+  } else {
+    const consVal=parseFloat(document.getElementById('m-cons')?.value)||tcg;
+    const isCons=consVal!==tcg;
+    const qty=parseInt(document.getElementById('m-qty')?.value)||1;
+    const character=document.getElementById('m-char')?.value||'';
+    const set=document.getElementById('m-set')?.value||'';
+    const card={costBRL:br,tcgUSD:tcg,tcgUSD_cons:consVal,conservative:isCons,qty,tier,character,set,name};
+    if(editingId){
+      const id=editingId;
+      pf=pf.filter(c=>c.id!==id);
+      sale=sale.filter(c=>c.id!==id);
+      if(tier==='For Sale') sale.push({...card,id});
+      else pf.push({...card,id});
+    } else {
+      if(tier==='For Sale') sale.push({...card,id:Date.now()});
+      else pf.push({...card,id:Date.now()});
+    }
+    save(); renderPortfolio();
+  }
+  editingId=null; editingList=null;
+  closeModal();
+}
+
+function refreshAll(){
+  const fx=parseFloat(document.getElementById('fxRate').value||5.75);
+  const imp=parseFloat(document.getElementById('impPct').value||20);
+  document.getElementById('fxDisp').textContent=fx.toFixed(2);
+  localStorage.setItem('gla_fx',fx);
+  localStorage.setItem('gla_imp',imp);
+  renderPortfolio();
+  renderWatchlist();
+}
+
+function switchTab(tab){
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelector(`.tab-btn[onclick*="${tab}"]`).classList.add('active');
+  document.getElementById('tab-'+tab).classList.add('active');
+}
+
+(function loadSettings(){
+  const fx=localStorage.getItem('gla_fx');
+  const imp=localStorage.getItem('gla_imp');
+  if(fx)  document.getElementById('fxRate').value=fx;
+  if(imp) document.getElementById('impPct').value=imp;
+  document.getElementById('fxDisp').textContent=parseFloat(fx||5.75).toFixed(2);
+})();
+
+renderPortfolio();
+renderWatchlist();
+</script>
+</body>
+</html>
